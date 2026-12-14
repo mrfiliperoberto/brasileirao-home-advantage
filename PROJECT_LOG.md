@@ -32,3 +32,20 @@ Concise record of decisions, commands, test outcomes and blockers.
 - Pre-check in a temporary folder: fresh download (380 records, 1,768 KB), skip, overwrite,
   and season 1999 → HTTP 404 with no file left behind.
 - To do (Step 4): pin `SOURCE_REF` to a source commit SHA and record the retrieval date.
+
+## 2026-12-14 — Step 2: parsing and validation (`src/clean.py`)
+
+- One row per match: season, match_id, date, stadium, home/away team, goals, outcome (H/D/A), points (3-1-0).
+- Score regex `^\s*(\d+)\s*[xX]\s*(\d+)\s*$`; invalid scores raise `ValueError` with the match ID.
+- Dates parsed with explicit `%d/%m/%Y`. Team names kept as in the source (no normalisation needed
+  for season-level metrics).
+- `validate_season` reports (does not fix): match count, duplicate IDs, repeated fixtures, self-play,
+  team count, 19 home/19 away per team, dates outside season/season+1.
+- Pre-check on 2013, 2016, 2025, 2026: no problems in 2013/2025/2026; 2013 match 098 (`1 x 2`) parsed.
+  **2016 confirmed from data:** the missing match is Chapecoense (home) vs Atlético Mineiro
+  (Chapecoense 18 home, Atlético 18 away) — the fixture not played after the Chapecoense air disaster.
+- Run on 2025: 380 matches, all checks passed; `data/processed/matches.csv` written.
+- Bug found while exploring: `pd.read_csv` turned match_id `"001"` into `1` (CSV stores no types).
+  Added `load_matches()` that reads with `dtype={"match_id": str}`; use it everywhere downstream.
+- `matches.csv` is not committed yet (2025 only); it will be committed after Step 4 (all seasons).
+- Observed: stadium city spelling varies ("Sao Paulo" vs "São Paulo"); irrelevant unless stadiums are analysed.
