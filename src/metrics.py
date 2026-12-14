@@ -72,6 +72,63 @@ def summary_table(matches: pd.DataFrame, by: str = "season") -> pd.DataFrame:
     return table[columns].reset_index()
 
 
+def compare_groups(df: pd.DataFrame, column: str, group_a, group_b,
+                   value: str = "point_diff") -> dict:
+    """Compare the mean of `value` between two groups of rows.
+
+    Groups are the rows where df[column] == group_a and df[column] == group_b; other
+    rows are ignored. By default `value` is the per-match point difference (home - away
+    points), whose mean is the points advantage.
+
+    Direction convention: difference = mean(group_a) - mean(group_b).
+    A positive difference means a larger points advantage in group_a.
+
+    Standard error of the difference: sqrt(sd_a^2 / n_a + sd_b^2 / n_b), each group with
+    its own sample SD (no equal-variance assumption). 95% CI = difference +/- 1.96 * SE
+    (normal approximation, matches treated as independent - see PROJECT_LOG for why
+    this is optimistic).
+
+    Missing values in `value` are not used but are counted and returned
+    (n_a_missing, n_b_missing); n_a and n_b are the observations actually used.
+
+    Raises ValueError if group_a equals group_b, if a group has no rows, or if a group
+    has no non-missing value. If a group has a single usable value its SD is undefined:
+    se and CI are NaN and ci_available is False.
+    """
+    if group_a == group_b:
+        raise ValueError(f"group_a and group_b are the same ({group_a!r}).")
+    if value == "point_diff" and value not in df.columns:
+        df = add_match_columns(df)
+
+    result = {"column": column, "group_a": group_a, "group_b": group_b, "value": value}
+    stats = {}
+    for name, group in (("a", group_a), ("b", group_b)):
+        values = df.loc[df[column] == group, value]
+        if values.empty:
+            raise ValueError(f"Group {group!r} has no rows in column {column!r}.")
+        used = values.dropna()
+        if used.empty:
+            raise ValueError(f"Group {group!r}: all {len(values)} values of "
+                             f"{value!r} are missing.")
+        n = len(used)
+        se = used.std() / math.sqrt(n) if n > 1 else math.nan  # sample SD (ddof=1)
+        stats[name] = (used.mean(), se)
+        result[f"n_{name}"] = n
+        result[f"n_{name}_missing"] = len(values) - n
+        result[f"mean_{name}"] = used.mean()
+        result[f"se_{name}"] = se
+
+    (mean_a, se_a), (mean_b, se_b) = stats["a"], stats["b"]
+    difference = mean_a - mean_b
+    se_difference = math.sqrt(se_a**2 + se_b**2)  # NaN if either se is NaN
+    result["difference"] = difference
+    result["se_difference"] = se_difference
+    result["ci_low"] = difference - Z_95 * se_difference
+    result["ci_high"] = difference + Z_95 * se_difference
+    result["ci_available"] = not math.isnan(se_difference)
+    return result
+
+
 def main() -> int:
     try:
         matches = load_matches()

@@ -5,7 +5,7 @@ import math
 import pandas as pd
 import pytest
 
-from metrics import summary_table
+from metrics import compare_groups, summary_table
 
 
 def make_matches() -> pd.DataFrame:
@@ -76,3 +76,70 @@ def test_grouping_by_another_column():
     table = summary_table(matches, by="period")
     assert table["period"].tolist() == ["all"]
     assert table.loc[0, "matches"] == 6
+
+
+# --- compare_groups -----------------------------------------------------------------
+# make_matches(): 2025 point differences 3, 3, 0, -3 (mean 0.75, variance 8.25);
+#                 2026 point differences 3, -3       (mean 0.00, variance 18).
+
+
+def test_compare_groups_hand_checked():
+    result = compare_groups(make_matches(), "season", 2025, 2026)
+    assert result["n_a"] == 4 and result["n_b"] == 2
+    assert result["mean_a"] == pytest.approx(0.75)
+    assert result["mean_b"] == pytest.approx(0.00)
+    assert result["difference"] == pytest.approx(0.75)
+    se = math.sqrt(8.25 / 4 + 18 / 2)  # = sqrt(11.0625) = 3.326...
+    assert result["se_difference"] == pytest.approx(se)
+    assert result["ci_low"] == pytest.approx(0.75 - 1.96 * se)
+    assert result["ci_high"] == pytest.approx(0.75 + 1.96 * se)
+    assert result["ci_available"] is True
+
+
+def test_compare_groups_mean_equals_points_advantage():
+    table = summary_table(make_matches()).set_index("season")
+    result = compare_groups(make_matches(), "season", 2025, 2026)
+    assert result["mean_a"] == pytest.approx(table.loc[2025, "points_advantage"])
+
+
+def test_compare_groups_direction_is_a_minus_b():
+    forward = compare_groups(make_matches(), "season", 2025, 2026)
+    reverse = compare_groups(make_matches(), "season", 2026, 2025)
+    assert reverse["difference"] == pytest.approx(-forward["difference"])
+    assert reverse["ci_low"] == pytest.approx(-forward["ci_high"])
+
+
+def test_compare_groups_empty_group_raises():
+    with pytest.raises(ValueError, match="no rows"):
+        compare_groups(make_matches(), "season", 2025, 1999)
+
+
+def test_compare_groups_same_group_raises():
+    with pytest.raises(ValueError, match="same"):
+        compare_groups(make_matches(), "season", 2025, 2025)
+
+
+def test_compare_groups_counts_missing_values():
+    matches = make_matches()
+    matches["home_points"] = matches["home_points"].astype(float)
+    matches.loc[0, "home_points"] = float("nan")  # 2025 match "001": diff unknown
+    result = compare_groups(matches, "season", 2025, 2026)
+    assert result["n_a"] == 3 and result["n_a_missing"] == 1
+    assert result["n_b"] == 2 and result["n_b_missing"] == 0
+    assert result["mean_a"] == pytest.approx(0.0)  # (3 + 0 - 3) / 3
+
+
+def test_compare_groups_all_missing_raises():
+    matches = make_matches().assign(point_diff=float("nan"))
+    with pytest.raises(ValueError, match="missing"):
+        compare_groups(matches, "season", 2025, 2026)
+
+
+def test_compare_groups_single_value_has_no_ci():
+    matches = make_matches()
+    matches.loc[1, "season"] = 2024  # row 1 (2025, "002") moved: 2024 has one match
+    result = compare_groups(matches, "season", 2024, 2025)
+    assert result["n_a"] == 1
+    assert math.isnan(result["se_difference"])
+    assert math.isnan(result["ci_low"]) and math.isnan(result["ci_high"])
+    assert result["ci_available"] is False
