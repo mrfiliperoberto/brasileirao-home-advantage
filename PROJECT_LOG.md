@@ -23,3 +23,12 @@ Concise record of decisions, commands, test outcomes and blockers.
   transitive dependencies are left to pip. Note: pandas 3.x, so some pandas 2 tutorials may differ.
 - Season range: **2013–2026** (decided 2026-12-14). 2026 is complete in the source (380 matches);
   note in limitations that it started in January (World Cup year calendar).
+
+## 2026-12-14 — Step 1: collection (`src/collect.py`)
+
+- Downloads `Serie_A_{season}_games.json` from the source's `main` branch to `data/raw/`, byte-for-byte.
+- Skips existing files unless `--overwrite`; `raise_for_status()` on HTTP errors; 30 s timeout;
+  checks the body parses as a JSON object; writes to `.part` then renames (no truncated files).
+- Pre-check in a temporary folder: fresh download (380 records, 1,768 KB), skip, overwrite,
+  and season 1999 → HTTP 404 with no file left behind.
+- To do (Step 4): pin `SOURCE_REF` to a source commit SHA and record the retrieval date.
