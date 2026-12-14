@@ -73,3 +73,18 @@ Concise record of decisions, commands, test outcomes and blockers.
   2025 file identical (SHA-256) to the one downloaded earlier from `main`.
 - Season date spans worth noting: 2020 ran 2020-08-08 to 2021-02-25 (COVID, mostly without crowds);
   2022 ended 2022-11-13 (Qatar World Cup); 2026 ran 2026-01-28 to 2026-12-02.
+- Ran on Filipe's machine: 14 seasons downloaded (2025 skipped, identical), `clean.py` → 5,319 rows,
+  only 2016 flagged. Committed code and `data/processed/matches.csv` separately.
+
+## 2026-12-14 — Step 5: metrics (`src/metrics.py`)
+
+- Indicators defined before computing (docstring of `metrics.py`): outcome rates; home/away
+  points per match; **points advantage** (primary) with 95% CI (normal approximation, matches
+  treated as independent — a limitation); home points share (0.5 = none; also depends on draw
+  rate); goal advantage.
+- `summary_table(df, by=...)` groups by any column, so later period comparisons
+  (e.g. matches without crowds) reuse the same definitions.
+- Home points share is commonly attributed to Pollard (1986); **reference not yet verified** —
+  check before citing.
+- 7 tests with hand-checkable data (`tests/test_metrics.py`) → 28 passed in total.
+- Sanity check: 2025 home-win rate 0.503 = 191/380, matching the earlier manual count.
