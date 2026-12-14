@@ -105,3 +105,102 @@ Concise record of decisions, commands, test outcomes and blockers.
 - Titles state findings; each was checked against `season_metrics.csv` (true in all 14 seasons).
 - Rendered and inspected visually; fixed a clipped label and a below-zero axis on figure 1.
 - `tests/test_plots.py`: smoke test (each figure function writes a PNG) → 29 passed in total.
+
+## 2026-12-14 — GitHub (private)
+
+- Commit author email switched to the GitHub noreply address (repo-local config) before any push;
+  10 commits rewritten with `git rebase -r --root --exec "git commit --amend --no-edit --reset-author"`.
+  Backup bundle taken first (`Q:\projects\brasileirao-backup-2026-12-14.bundle`, outside the repo);
+  `git diff 92f12b8 HEAD` empty (content unchanged).
+- Private repo created: github.com/mrfiliperoberto/brasileirao-home-advantage. Verified: 10 commits,
+  all noreply; local HEAD = origin/main; `data/raw/` not on the remote.
+- Make public only after the README is complete.
+
+## 2026-12-14 — Step 7: crowd-policy periods (`src/periods.py`, `src/compare_periods.py`)
+
+**Evidence for the period dates** (publication dates; read in full except E8)
+- E1 Agência Brasil, 2020-09-26: CBF and clubs keep the ban on fans.
+  https://agenciabrasil.ebc.com.br/esportes/noticia/2020-09/cbf-e-clubes-mantem-proibicao-de-torcedores-em-jogos-do-brasileirao
+- E2 Estado de Minas (column), 2021-02-25: 2020 season with empty stands since 2020-08-08.
+  https://www.em.com.br/app/colunistas/kelen-cristina/2021/02/25/interna_kelen_cristina,1241097/a-principal-lembranca-que-o-brasileiro-de-2020-vai-deixar.shtml
+- E3 Agência Brasil, 2021-09-08: Brasileirão council rejects the return of fans (equal-conditions rule).
+  https://agenciabrasil.ebc.com.br/esportes/noticia/2021-09/conselho-do-brasileirao-rejeita-retorno-de-publico-estadios
+- E4 Agência Brasil, 2021-09-16: STJD revokes the injunction allowing fans at Flamengo matches.
+  https://agenciabrasil.ebc.com.br/esportes/noticia/2021-09/stjd-cassa-liminar-e-impede-presenca-da-torcida-em-jogos-do-flamengo
+- E5 Agência Brasil, 2021-09-24: São Paulo state allows fans from October (30%, then 50%).
+  https://agenciabrasil.ebc.com.br/esportes/noticia/2021-09/sao-paulo-autoriza-volta-do-publico-aos-estadios-partir-de-outubro
+- E6 Agência Brasil, 2021-09-28: fans return from round 23, subject to local health authorities.
+  https://agenciabrasil.ebc.com.br/esportes/noticia/2021-09/serie-conselho-tecnico-define-volta-do-publico-neste-fim-de-semana
+- E7 Agência Brasil, 2021-10-19: CBF allows visiting fans.
+  https://agenciabrasil.ebc.com.br/esportes/noticia/2021-10/cbf-libera-presenca-da-torcida-visitante-em-jogos
+- E8 CBF official Série A 2021 table (seen only via a search summary, not read in full).
+  https://www.cbf.com.br/futebol-brasileiro/tabelas/campeonato-brasileiro/serie-a/2021?documento=Tabela+Detalhada
+- Cross-check with the data: round 22 ended 2021-09-26, round 23 started 2021-10-02; Flamengo's
+  2021 home matches before round 23 fall before that date. The source has no attendance field.
+
+**Period definitions** (derived at analysis time by `add_period`; `matches.csv` unchanged)
+- `closed_doors`: season 2020 (by season, since it ran into Feb 2021) + season-2021 matches
+  before `RETURN_DATE` = 2021-10-02 (first date of round 23).
+- `partial_return`: season-2021 matches on or after 2021-10-02.
+- `regular_periods`: seasons 2013–2019 and 2022–2026.
+- Names: `regular_periods`, not `crowds`, because attendance at each match is not observed;
+  `partial_return` because the actual return varied by municipality and stadium (E5, E6).
+- Verified counts: closed_doors 594 (380 + 214), partial_return 166, regular_periods 4,559;
+  total 5,319. `validate_period_counts` **stops** with `PeriodCountError` on any mismatch.
+
+**Pre-specified comparisons** (defined before any group result was computed; descriptive only)
+- A, main comparison: closed_doors (594) vs regular_periods (4,559).
+- B, descriptive control for the time trend: closed_doors (594) vs seasons 2019 + 2022 (760).
+- C, sensitivity analysis: season 2020 (380) vs every match outside closed_doors, i.e.
+  regular_periods + partial_return (4,725). The 214 closed_doors matches of 2021 are in
+  neither group. The first wording ("all other matches") contradicted the approved n=4,725
+  (literally all others = 4,939); the size check caught it, and Filipe confirmed 4,725.
+- Direction: difference = group_a − group_b. SE = sqrt(sd_a²/n_a + sd_b²/n_b), each group
+  with its own SD; 95% CI = ±1.96·SE. Missing values are counted, not silently dropped.
+- None of them shows causation: calendar, fixture congestion, travel, VAR and team strength
+  also changed over these periods.
+
+**Correction: precision vs power (design note, not for the README)**
+- Earlier I called "±0.22 points per match" the smallest detectable difference. Wrong: that
+  number is close to the **95% CI half-width** (1.96 × SE), i.e. precision.
+- The approximate **minimum detectable effect** (80% power, two-sided α = 0.05) is
+  (1.96 + 0.84) × SE, with SE = SD·sqrt(1/n1 + 1/n2) and SD = 2.466 (per-match point
+  difference over all 5,319 matches — a planning value, not a per-group estimate).
+  A: SE 0.108, half-width 0.21, MDE 0.30. B: SE 0.135, 0.26, 0.38. C: SE 0.132, 0.26, 0.37.
+- Assumptions: (1) independent matches, (2) equal SD in both groups, (3) normal approximation.
+- Limitation: matches are not independent (same teams play many times; team strength
+  repeats), so true SEs are probably larger: CIs too narrow and MDEs optimistic.
+- Decision: no MDE or power statement in the README; report estimates with CIs and the
+  independence caveat only.
+
+**References**
+- Verified (Crossref): Pollard, R. (1986). Home advantage in soccer: a retrospective analysis.
+  *Journal of Sports Sciences*, 4(3), 237–248. doi:10.1080/02640418608732122. To be cited
+  **only as a classic reference on home advantage**; our points-advantage metric is not
+  attributed to it.
+- To read before citing any conclusion (full texts not read): Gómez, M. A. & Pollard, R.
+  (2014), *Journal of Human Kinetics* 40, 5–6, doi:10.2478/hukin-2014-0001; McCarrick, D.,
+  Bilalic, M., Neave, N. & Wolfson, S. (2021), *Psychology of Sport and Exercise* 56, 102013,
+  doi:10.1016/j.psychsport.2021.102013.
+
+**Results** (computed once, after the definitions above were fixed)
+- A: closed_doors 0.444 vs regular_periods 0.736; difference −0.29 (95% CI −0.50 to −0.08).
+- B: closed_doors 0.444 vs 2019 + 2022 0.588; difference −0.14 (95% CI −0.41 to +0.12).
+- C: 2020 0.553 vs not_closed_doors 0.750; difference −0.20 (95% CI −0.46 to +0.06).
+- Cross-checked with a plain pandas groupby (same means and n; 2020 and the 2019 + 2022
+  weighted mean match `season_metrics.csv`). No missing values in any group.
+- Reading: lower points advantage in the closed-doors period than in regular periods (A).
+  Against adjacent seasons (B) and with 2020 alone (C) the observed gap is smaller and its
+  CI includes zero, consistent with part of A reflecting the pre-existing decline (Step 5).
+- Not pre-specified, so not interpreted: partial_return (n = 166) mean 1.14; within
+  closed_doors, 2020 = 0.55 vs 2021-closed = 0.25.
+
+**Figure and tests**
+- `period_comparison.png`: one panel per comparison, both groups with 95% CI and n, the
+  difference (upper − lower = group_a − group_b) with CI. Title chosen after seeing the
+  results; it states only A, and the subtitle says the B and C CIs include zero.
+- Tests: `tests/test_periods.py` (boundaries 2021-10-01/02, 2020 season in Feb 2021, 2019
+  and 2022, out-of-scope seasons, missing 2021 date, count validation pass/fail, counts and
+  comparison sizes on the committed data); 8 `compare_groups` tests in `test_metrics.py`
+  (hand-checked values, direction, empty group, missing values, n used, CI unavailable);
+  smoke test for the new figure → 59 passed.
