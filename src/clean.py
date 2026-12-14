@@ -4,8 +4,8 @@ Input:  data/raw/Serie_A_{season}_games.json   (downloaded by src/collect.py)
 Output: data/processed/matches.csv              (one row per match)
 
 Usage (from the project root, with the virtual environment active):
-    python src/clean.py                      # season 2025
-    python src/clean.py --seasons 2024 2025  # several seasons
+    python src/clean.py                      # all seasons in config.SEASONS
+    python src/clean.py --seasons 2024 2025  # selected seasons
 """
 
 import argparse
@@ -16,9 +16,7 @@ from pathlib import Path
 
 import pandas as pd
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-RAW_DIR = PROJECT_ROOT / "data" / "raw"
-PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
+from config import PROCESSED_DIR, PROJECT_ROOT, RAW_DIR, SEASONS
 
 # "1 X 0", "1 x 2", " 2X1 " -> two captured groups of digits. Anything else is invalid.
 SCORE_PATTERN = re.compile(r"^\s*(\d+)\s*[xX]\s*(\d+)\s*$")
@@ -143,8 +141,8 @@ def load_matches(path: Path = PROCESSED_DIR / "matches.csv") -> pd.DataFrame:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build the clean match-level table.")
-    parser.add_argument("--seasons", type=int, nargs="+", default=[2025],
-                        help="season years to process (default: 2025)")
+    parser.add_argument("--seasons", type=int, nargs="+", default=SEASONS,
+                        help=f"season years (default: {SEASONS[0]}-{SEASONS[-1]})")
     args = parser.parse_args()
 
     frames = []

@@ -21,7 +21,13 @@ Michels, which scrapes the official CBF match reports (*súmulas*):
 - License: MIT, © 2023 Igor Patrício Michels
 
 Raw files are not stored in this repository; they are downloaded by the
-collection script.
+collection script from a **pinned source commit**
+([`763aa75`](https://github.com/BrazilianFootball/Data/tree/763aa75b1da7237d5185d2103845abb0fbc291e6),
+2026-12-09), so every run uses identical files. Data retrieved on 2026-12-14.
+
+**Coverage:** 5,319 matches — 380 per season, except 2016 (379). The missing 2016
+match is Chapecoense vs Atlético Mineiro (final round), not played after the
+Chapecoense air disaster; this is confirmed by the per-team home/away counts.
 
 ## Setup
 

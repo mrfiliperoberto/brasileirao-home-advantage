@@ -58,3 +58,18 @@ Concise record of decisions, commands, test outcomes and blockers.
   season and detects a missing fixture (2016-like). Synthetic 3-team league, no network.
 - `collect.py` not unit-tested (would need HTTP mocking); its manual checks are logged in Step 1.
 - Result: `python -m pytest -v` → 21 passed.
+- Deliberate failure exercise: changing the date format to `%m/%d/%Y` made
+  `test_dates_are_read_day_first` fail (`(6, 1) == (1, 6)`) while the code ran without errors;
+  reverted with `git restore src/clean.py` → 21 passed.
+
+## 2026-12-14 — Step 4: all seasons (2013–2026)
+
+- New `src/config.py`: single source of truth for paths, `SEASONS` (2013–2026) and the pinned
+  source commit `763aa75b1da7237d5185d2103845abb0fbc291e6` (2026-12-09). `collect.py` and
+  `clean.py` import from it and default to the full period (`--seasons` still available).
+- `collect.py` continues past a failed season, prints a summary and exits 1 if any failed.
+- Pre-check (temporary folder): 14 seasons downloaded from the pinned commit; 5,319 matches;
+  all validation checks pass except 2016 (379 matches; Chapecoense 18 home, Atlético Mineiro 18 away).
+  2025 file identical (SHA-256) to the one downloaded earlier from `main`.
+- Season date spans worth noting: 2020 ran 2020-08-08 to 2021-02-25 (COVID, mostly without crowds);
+  2022 ended 2022-11-13 (Qatar World Cup); 2026 ran 2026-01-28 to 2026-12-02.
