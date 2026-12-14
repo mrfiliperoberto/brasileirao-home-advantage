@@ -1,0 +1,11 @@
+# Direct dependencies only, pinned to the versions tested with Python 3.14.6.
+# Transitive dependencies (numpy, urllib3, ...) are resolved by pip.
+
+# Runtime
+requests==2.34.2      # download the season JSON files over HTTP
+pandas==3.1.2         # tabular data: cleaning, validation, aggregation (installs numpy)
+matplotlib==3.11.2    # charts
+
+# Development / analysis tools
+pytest==9.2.0         # unit tests
+ipykernel==7.4.0      # lets VS Code run notebooks with this .venv
