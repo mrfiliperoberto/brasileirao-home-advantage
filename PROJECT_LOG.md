@@ -88,3 +88,20 @@ Concise record of decisions, commands, test outcomes and blockers.
   check before citing.
 - 7 tests with hand-checkable data (`tests/test_metrics.py`) → 28 passed in total.
 - Sanity check: 2025 home-win rate 0.503 = 191/380, matching the earlier manual count.
+- Ran on Filipe's machine; `season_metrics.csv` committed.
+- First reading (descriptive, to be confirmed): points advantage > 0 and CI lower bound > 0 in all
+  14 seasons; overall 0.72 (95% CI 0.65–0.78). Lowest 2017 (0.45), highest 2018 (1.06) —
+  picked after seeing the data, so beware multiple comparisons. 2020 (0.55) was not the lowest;
+  2013–2016 average ≈ 0.85 vs 2019–2024 ≈ 0.60, i.e. a decline that seems to predate COVID-19.
+- Open task: crowd/no-crowd comparison by period needs a **verified source** for when fans
+  returned to Série A stadiums in 2021; do not hardcode dates from memory.
+
+## 2026-12-14 — Step 6: figures (`src/plots.py`)
+
+- Three PNGs in `outputs/figures/`: points advantage with 95% CIs (COVID-19 season shaded,
+  overall mean dashed), stacked outcome shares, home vs away goals per match.
+- Colours: home `#257de0`, away `#f47230` (validated for colour-blind separation; orange is
+  below 3:1 contrast on white, so identity is carried by legend/direct labels), draw neutral grey.
+- Titles state findings; each was checked against `season_metrics.csv` (true in all 14 seasons).
+- Rendered and inspected visually; fixed a clipped label and a below-zero axis on figure 1.
+- `tests/test_plots.py`: smoke test (each figure function writes a PNG) → 29 passed in total.
