@@ -1,0 +1,4 @@
+[tool.pytest.ini_options]
+# Let tests import modules from src/ (e.g. `from clean import parse_score`).
+pythonpath = ["src"]
+testpaths = ["tests"]

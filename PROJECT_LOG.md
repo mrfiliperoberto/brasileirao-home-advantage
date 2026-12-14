@@ -48,4 +48,13 @@ Concise record of decisions, commands, test outcomes and blockers.
 - Bug found while exploring: `pd.read_csv` turned match_id `"001"` into `1` (CSV stores no types).
   Added `load_matches()` that reads with `dtype={"match_id": str}`; use it everywhere downstream.
 - `matches.csv` is not committed yet (2025 only); it will be committed after Step 4 (all seasons).
-- Observed: stadium city spelling varies ("Sao Paulo" vs "São Paulo"); irrelevant unless stadiums are analysed.
+- Observed (Step 2): stadium city spelling varies ("Sao Paulo" vs "São Paulo"); irrelevant unless stadiums are analysed.
+
+## 2026-12-14 — Step 3: tests (`tests/test_clean.py`)
+
+- `pyproject.toml` holds only pytest config (`pythonpath = ["src"]`, `testpaths = ["tests"]`).
+- 21 tests (parametrized): valid/invalid scores, H/D/A, 3-1-0 points, one row per match,
+  day-first dates, error names the bad match, validation passes a complete synthetic
+  season and detects a missing fixture (2016-like). Synthetic 3-team league, no network.
+- `collect.py` not unit-tested (would need HTTP mocking); its manual checks are logged in Step 1.
+- Result: `python -m pytest -v` → 21 passed.
