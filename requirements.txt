@@ -9,3 +9,4 @@ matplotlib==3.11.2    # charts
 # Development / analysis tools
 pytest==9.2.0         # unit tests
 ipykernel==7.4.0      # lets VS Code run notebooks with this .venv
+nbconvert==7.18.0     # runs the notebook top to bottom from the command line

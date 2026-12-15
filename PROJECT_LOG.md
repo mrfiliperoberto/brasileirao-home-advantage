@@ -110,7 +110,7 @@ Concise record of decisions, commands, test outcomes and blockers.
 
 - Commit author email switched to the GitHub noreply address (repo-local config) before any push;
   10 commits rewritten with `git rebase -r --root --exec "git commit --amend --no-edit --reset-author"`.
-  Backup bundle taken first (`Q:\projects\brasileirao-backup-2026-12-14.bundle`, outside the repo);
+  Backup bundle taken first (`brasileirao-backup-2026-12-14.bundle`, stored outside the repo);
   `git diff 92f12b8 HEAD` empty (content unchanged).
 - Private repo created: github.com/mrfiliperoberto/brasileirao-home-advantage. Verified: 10 commits,
   all noreply; local HEAD = origin/main; `data/raw/` not on the remote.
@@ -204,3 +204,92 @@ Concise record of decisions, commands, test outcomes and blockers.
   comparison sizes on the committed data); 8 `compare_groups` tests in `test_metrics.py`
   (hand-checked values, direction, empty group, missing values, n used, CI unavailable);
   smoke test for the new figure → 59 passed.
+
+## 2026-12-14 — Step 8: analysis notebook (`notebooks/analysis.ipynb`)
+
+**Decisions**
+- Sections: introduction, setup, dataset, data quality, exploration, metrics, spectator-
+  restriction periods, comparisons A/B/C, statistical interpretation, limitations,
+  conclusions, reproducibility. English, didactic, descriptive (no causal claims; no MDE).
+- Reuses `src/` only (`load_matches`, `validate_season`, `add_match_columns`,
+  `summary_table`, `add_period`, `validate_period_counts`, `EXPECTED_COUNTS`,
+  `run_comparisons`, `Z_95`, `plots.plot_*`, `plots.FIGURES_DIR`). New code is limited to
+  simple pandas exploration (counts, dates, crosstab) and checks.
+- Project root: walk up from the notebook (`__vsc_ipynb_file__` in VS Code, otherwise the
+  working directory) to the folder containing `src/config.py`, then assert it equals
+  `config.PROJECT_ROOT`.
+- Figures: drawn by the existing `plots.plot_*` functions into a temporary folder and
+  shown with `IPython.display.Image`; `outputs/figures/` is never written, and the last
+  cell checks this (SHA-256 of the committed PNGs at the start and end of the run). The
+  `[saved] <path>` line is suppressed so no local path ends up in the outputs.
+- Section 6.1 shows the points advantage of all three periods, including
+  `partial_return` (n = 166, 1.14), labelled exploratory and descriptive, outside the
+  pre-defined comparisons, without confidence intervals and without interpretation.
+- Guards: the notebook stops if `season_metrics.csv` or `period_comparisons.csv` are not
+  reproduced (tolerance 1e-4, the CSV rounding) or if any number quoted in the
+  conclusions no longer matches the data (8 assertions).
+- Committed with outputs. Executed with `--ExecutePreprocessor.record_timing=False` so
+  that re-runs do not add timestamps.
+
+**nbconvert**
+- Compatibility checked before installing: `pip install --dry-run` resolved nbconvert
+  7.18.0 (latest; requires Python ≥ 3.11) on 3.14.6; compiled dependencies (markupsafe,
+  rpds-py, turbohtml) have cp314 Windows wheels. Pinned `nbconvert==7.18.0`; installed;
+  `pip check` clean; kernel `python3` is the project venv's.
+
+**Corrections after review** (before the final runs below)
+- Cell 17: `point_diff` definition rewritten (+3 home win, 0 draw, −3 away win; the primary
+  metric is its mean). The earlier text mixed points won with the point difference.
+- Cell 37 (I1): shows `EXPECTED_COUNTS` next to the counts found; the import was unused.
+- Cells 1, 2, 3, 55, 57 (I2): the closing message "outputs/figures/ was not modified" was
+  printed, not checked. Now the SHA-256 of each committed PNG is recorded at the start and
+  asserted equal at the end.
+- Cell 3 (I3): `display.max_colwidth = None`; the 2016 validation messages and a stadium
+  name were truncated.
+- Cell 29 (I4): Figure 1 caption says the shaded band is the 2020 season only, while
+  `closed_doors` also includes 214 matches of 2021.
+- Cell 19 (R1): removed the repeated definition of `point_diff`; kept the explanation of
+  the large SD and wide intervals.
+- Cells 31, 33, 35 (R4): text under the figures no longer repeats the figure titles; it
+  gives values from the tables instead (home-win share 44%–53%; home − away goals gap
+  0.33 in 2021 to 0.59 in 2018), checked against `season_metrics.csv`.
+- Kept on purpose: the independence assumption in Sections 8 and 9 (R2), the reading of
+  A/B/C in Sections 8 and 10 (R3), the README sentence on `outputs/figures/` (D4).
+- Documentation: README step 7 shows the command (D5); local paths removed from this log
+  (D3).
+- Scope check against the pre-review notebook: source changed only in cells 1, 2, 3, 17,
+  19, 29, 31, 33, 35, 37, 55, 57; outputs changed only in cells 6 and 13 (full text), 37
+  (expected column) and 57 (hash check); no cell ids changed; embedded figures identical.
+  No change to methodology, data, results, `src/` or `tests/`.
+
+**Checks run on the final version** (real executions)
+- Run 1 (project root, relative path): exit 0; 29 code cells executed in order; 0 errors,
+  0 stderr outputs, 4 figures; both CSVs reproduced; 8/8 conclusion checks true; figure
+  hash check passed (4 PNGs).
+- Run 2 (working directory outside the project, absolute path): exit 0; same results;
+  byte-identical to run 1 (same SHA-256; `fc /b`: no differences).
+- `pytest` → 59 passed.
+- Privacy audit (every string in metadata, sources and outputs; images searched raw): no
+  local paths, user names or e-mail. 3 pattern hits, all harmless: the word `.venv` in the
+  instructions, the temporary-folder prefix, `s://` in a DOI URL. Metadata holds only the
+  kernel name and the Python version.
+- `git diff` empty for `data/`, `outputs/`, `src/`, `tests/`.
+- Earlier, on the pre-review version only: a fresh virtual environment installed from
+  `requirements.txt` executed the notebook identically. Not repeated on the final version;
+  `requirements.txt` has not changed since.
+
+**Simulation (not a real run)**
+- nbconvert always starts the kernel in the notebook's folder, so VS Code starting from
+  another folder was simulated: the setup cell was run with a working directory outside
+  the project. With `__vsc_ipynb_file__` set → root found; without it → clear
+  `FileNotFoundError`. Repeated on the final version.
+
+**Limitations**
+- The VS Code case is simulated, not tested inside VS Code.
+- Saving the notebook from VS Code can change its metadata and execution counts; the
+  committed version should be produced with the nbconvert command.
+- File size about 547 KB, mostly the 4 embedded figures.
+- The figure hash check shows that a run did not change `outputs/figures/`; comparison
+  with the committed versions is done by `git status`.
+- Console warnings during execution (pyzmq Proactor event loop; kernel over local TCP
+  without encryption) go to the terminal, not into the notebook; harmless for local use.

@@ -198,13 +198,26 @@ Run the pipeline in this order (step 1 needs internet access, about 23 MB):
 | 4 | `python src/compare_periods.py` | `data/processed/period_comparisons.csv` (3 rows) |
 | 5 | `python src/plots.py` | 4 figures in `outputs/figures/` |
 | 6 | `python -m pytest` | 59 tests pass |
+| 7 | `jupyter nbconvert --execute …` (full command below) | `notebooks/analysis.ipynb` executed, with all outputs |
 
 Steps 2–5 overwrite the committed files with identical content: on 2026-12-14 the full
 pipeline was run from a fresh clone and `git status` showed no changes. The tests use
 only the committed files and synthetic data, so step 6 also works without steps 1–5.
 
+**Notebook.** `notebooks/analysis.ipynb` walks through the analysis step by step, reusing
+the functions in `src/`, and checks that it reproduces the committed CSVs. It is committed
+with its outputs, so it can be read on GitHub without running it. It needs only the
+committed files in `data/processed/`. To re-run it from the project root:
+
+```powershell
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.record_timing=False notebooks/analysis.ipynb
+```
+
+or open it in VS Code, select the `.venv` kernel and run all cells. The notebook draws its
+figures in a temporary folder, so `outputs/figures/` is not modified.
+
 Dependencies (pinned in `requirements.txt`): requests, pandas, matplotlib, pytest,
-ipykernel.
+ipykernel, nbconvert.
 
 ## Project structure
 
@@ -218,6 +231,8 @@ src/
   compare_periods.py  comparisons A, B, C -> period_comparisons.csv
   plots.py            figures
 tests/                unit and data tests (pytest)
+notebooks/
+  analysis.ipynb      step-by-step analysis, committed with outputs
 data/processed/       derived tables (committed)
 outputs/figures/      figures (committed)
 PROJECT_LOG.md        decisions, checks and corrections
