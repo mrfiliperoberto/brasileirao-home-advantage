@@ -9,7 +9,7 @@ Concise record of decisions, commands, test outcomes and blockers.
 - `results/processed/Serie_A_{year}_games.json` exists for 2013–2026.
 - Format: dict keyed by match ID (`"001"`…`"380"`); same 13 fields in 2013, 2016, 2025, 2026.
 - Observed quirks to handle: lowercase `x` in a score (2013, match `098`); 2016 has 379 matches
-  (one team with 18 home matches; cause still to be confirmed from the data); dates as `DD/MM/YYYY` strings.
+  (one team with 18 home matches; reason not established by this project); dates as `DD/MM/YYYY` strings.
 
 **Environment**
 - `python` on PATH is the Windows Store alias; use `py -3.14` (3.14.6) to create the venv.
@@ -42,8 +42,11 @@ Concise record of decisions, commands, test outcomes and blockers.
 - `validate_season` reports (does not fix): match count, duplicate IDs, repeated fixtures, self-play,
   team count, 19 home/19 away per team, dates outside season/season+1.
 - Pre-check on 2013, 2016, 2025, 2026: no problems in 2013/2025/2026; 2013 match 098 (`1 x 2`) parsed.
-  **2016 confirmed from data:** the missing match is Chapecoense (home) vs Atlético Mineiro
-  (Chapecoense 18 home, Atlético 18 away) — the fixture not played after the Chapecoense air disaster.
+  **2016 from data:** one fixture is absent: Chapecoense (home) vs Atlético Mineiro
+  (Chapecoense 18 home, Atlético Mineiro 18 away). The data identify the fixture but not why it
+  is missing; the reason has not been established by this project.
+  *Correction (2026-12-15): earlier versions of this entry and of the README attributed the
+  absence to the Chapecoense air disaster. That was not verified and has been removed.*
 - Run on 2025: 380 matches, all checks passed; `data/processed/matches.csv` written.
 - Bug found while exploring: `pd.read_csv` turned match_id `"001"` into `1` (CSV stores no types).
   Added `load_matches()` that reads with `dtype={"match_id": str}`; use it everywhere downstream.
@@ -73,7 +76,7 @@ Concise record of decisions, commands, test outcomes and blockers.
   2025 file identical (SHA-256) to the one downloaded earlier from `main`.
 - Season date spans worth noting: 2020 ran 2020-08-08 to 2021-02-25 (COVID, mostly without crowds);
   2022 ended 2022-11-13 (Qatar World Cup); 2026 ran 2026-01-28 to 2026-12-02.
-- Ran on Filipe's machine: 14 seasons downloaded (2025 skipped, identical), `clean.py` → 5,319 rows,
+- Run locally: 14 seasons downloaded (2025 skipped, identical), `clean.py` → 5,319 rows,
   only 2016 flagged. Committed code and `data/processed/matches.csv` separately.
 
 ## 2026-12-14 — Step 5: metrics (`src/metrics.py`)
@@ -84,11 +87,10 @@ Concise record of decisions, commands, test outcomes and blockers.
   rate); goal advantage.
 - `summary_table(df, by=...)` groups by any column, so later period comparisons
   (e.g. matches without crowds) reuse the same definitions.
-- Home points share is commonly attributed to Pollard (1986); **reference not yet verified** —
-  check before citing.
+- Home points share is commonly attributed to Pollard (1986); **reference verified later; see Step 7 references**.
 - 7 tests with hand-checkable data (`tests/test_metrics.py`) → 28 passed in total.
 - Sanity check: 2025 home-win rate 0.503 = 191/380, matching the earlier manual count.
-- Ran on Filipe's machine; `season_metrics.csv` committed.
+- Run locally; `season_metrics.csv` committed.
 - First reading (descriptive, to be confirmed): points advantage > 0 and CI lower bound > 0 in all
   14 seasons; overall 0.72 (95% CI 0.65–0.78). Lowest 2017 (0.45), highest 2018 (1.06) —
   picked after seeing the data, so beware multiple comparisons. 2020 (0.55) was not the lowest;
@@ -114,7 +116,7 @@ Concise record of decisions, commands, test outcomes and blockers.
   `git diff 92f12b8 HEAD` empty (content unchanged).
 - Private repo created: github.com/mrfiliperoberto/brasileirao-home-advantage. Verified: 10 commits,
   all noreply; local HEAD = origin/main; `data/raw/` not on the remote.
-- Make public only after the README is complete.
+- Kept private until the README and notebook were complete.
 
 ## 2026-12-14 — Step 7: crowd-policy periods (`src/periods.py`, `src/compare_periods.py`)
 
@@ -154,14 +156,15 @@ Concise record of decisions, commands, test outcomes and blockers.
 - C, sensitivity analysis: season 2020 (380) vs every match outside closed_doors, i.e.
   regular_periods + partial_return (4,725). The 214 closed_doors matches of 2021 are in
   neither group. The first wording ("all other matches") contradicted the approved n=4,725
-  (literally all others = 4,939); the size check caught it, and Filipe confirmed 4,725.
+  (literally all others = 4,939); the size check caught it. The comparison group was defined as 4,725 matches outside the
+  closed-doors period.
 - Direction: difference = group_a − group_b. SE = sqrt(sd_a²/n_a + sd_b²/n_b), each group
   with its own SD; 95% CI = ±1.96·SE. Missing values are counted, not silently dropped.
 - None of them shows causation: calendar, fixture congestion, travel, VAR and team strength
   also changed over these periods.
 
-**Correction: precision vs power (design note, not for the README)**
-- Earlier I called "±0.22 points per match" the smallest detectable difference. Wrong: that
+**Correction: precision vs power (design note)**
+- An earlier draft called "±0.22 points per match" the smallest detectable difference. Wrong: that
   number is close to the **95% CI half-width** (1.96 × SE), i.e. precision.
 - The approximate **minimum detectable effect** (80% power, two-sided α = 0.05) is
   (1.96 + 0.84) × SE, with SE = SD·sqrt(1/n1 + 1/n2) and SD = 2.466 (per-match point
@@ -293,3 +296,20 @@ Concise record of decisions, commands, test outcomes and blockers.
   with the committed versions is done by `git status`.
 - Console warnings during execution (pyzmq Proactor event loop; kernel over local TCP
   without encryption) go to the terminal, not into the notebook; harmless for local use.
+
+## Step 9: public-release audit (2026-12-15)
+
+- Publication audit carried out on 2026-12-15, before making the repository public.
+- Inspected: the full Git history (all commits, branches, tags and every historical file
+  version), the tracked and ignored files, the notebook structure (metadata, execution
+  counts, outputs, embedded figures) and common secret and personal-data patterns.
+- No confirmed secrets and no personal e-mail addresses found in the repository history;
+  all commits use the GitHub noreply address.
+- `python -m pytest -q` → 59 passed.
+- **Not repeated during this audit** (previously reported checks only): notebook execution,
+  the byte-identical execution check, the clean-clone CSV reproduction and the eight
+  conclusion assertions.
+- Corrected: the unsupported explanation for the missing 2016 fixture (Step 2 entry, with a
+  correction note); personal and internal references in this log; the README wording of the
+  research question ("the period of COVID-19 spectator restrictions").
+- No changes to the data, analysis code, tests, notebook or Git history.

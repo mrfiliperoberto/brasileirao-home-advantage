@@ -14,7 +14,7 @@ descriptive; none of them shows what causes home advantage.
 ## Research question
 
 Is home advantage observable in Campeonato Brasileiro Série A, and how has it changed
-over time, including the period when matches were played without fans?
+over time, including the period of COVID-19 spectator restrictions?
 
 Home advantage in football has been studied for decades; see Pollard (1986) for a
 classic analysis. The metrics used here are defined below and are this project's own
