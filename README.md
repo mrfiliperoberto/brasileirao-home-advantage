@@ -253,6 +253,20 @@ PROJECT_LOG.md        decisions, checks and corrections
   COVID-19 pandemic: Analyses of European football leagues. *Psychology of Sport and
   Exercise*, 56, 102013. <https://doi.org/10.1016/j.psychsport.2021.102013>
 
+## How this project was built
+
+This is an independent learning project, developed with AI assistance.
+
+- **My role:** I defined the research question, scope and data source;
+  wrote the instructions for each step; reviewed the code and outputs;
+  ran the pipeline and tests; and inspected the figures. I am still
+  developing my Python skills.
+- **AI assistance:** Claude Code (Anthropic), used in VS Code, wrote most
+  of the code, the tests and first drafts of the documentation under my
+  instructions.
+- **Responsibility:** the interpretations and any errors are mine. AI
+  tools are not authors of this work.
+
 ## License
 
 Code in this repository is released under the MIT License (see `LICENSE`).
